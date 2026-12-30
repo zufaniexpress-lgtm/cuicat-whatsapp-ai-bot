@@ -1,0 +1,6 @@
+{
+  "name": "CUICAT WhatsApp AI Bot",
+  "description": "Local-first WhatsApp AI assistant powered by Baileys and Google Gemini with real-time QR pairing, Kiswahili and English auto-detection, persistent sessions, and live dashboard controls.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
