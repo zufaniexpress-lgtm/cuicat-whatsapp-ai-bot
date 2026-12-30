@@ -1,4 +1,4 @@
-import { GoogleGenAI } from '@google/genai';
+﻿import { GoogleGenAI } from '@google/genai';
 import type { BotSettings, ChatMessage, DetectedLanguage, GeminiModelId, GeminiStatus } from './types.ts';
 
 export interface MediaPayload {
@@ -294,15 +294,34 @@ export class GeminiService {
 }
 
 function formatGeminiError(err: unknown): string {
-  const raw = err instanceof Error ? err.message : String(err);
-  if (/API_KEY_INVALID|API key not valid|PERMISSION_DENIED/i.test(raw)) {
-    return 'Invalid or unauthorized Gemini API key. Check GEMINI_API_KEY in Settings > Secrets or your local .env file.';
+  const e = err as any;
+  const details: Record<string, unknown> = {};
+
+  if (e && typeof e === 'object') {
+    for (const key of Object.getOwnPropertyNames(e)) {
+      if (/request|headers|authorization|api.?key|config/i.test(key)) continue;
+
+      const value = e[key];
+
+      if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+        details[key] = value;
+      } else if (value && typeof value === 'object') {
+        try {
+          details[key] = JSON.parse(JSON.stringify(value));
+        } catch {
+          details[key] = String(value);
+        }
+      }
+    }
   }
-  if (/RESOURCE_EXHAUSTED|quota|429/i.test(raw)) {
-    return 'Gemini API rate limit or quota reached. Wait briefly or check your Gemini API plan.';
-  }
-  if (/NOT_FOUND|404/i.test(raw)) {
-    return 'Configured Gemini model was not found. Switch to gemini-helium or gemini-3.5-flash-lite.';
-  }
-  return raw.slice(0, 260);
+
+  details.status = e?.status ?? e?.statusCode ?? details.status;
+  details.responseStatus = e?.response?.status;
+  details.responseBody = e?.response?.data ?? e?.response?.body;
+
+  const output = Object.keys(details).length
+    ? JSON.stringify(details)
+    : String(err);
+
+  return output.slice(0, 1500);
 }
